@@ -15,6 +15,13 @@ config ZRAM
 
 	  See Documentation/blockdev/zram.txt for more information.
 
+config ZRAM_DEF_COMP_LZ4KD
+	bool "Use LZ4KD as default ZRAM compressor"
+	depends on ZRAM && CRYPTO_LZ4KD
+	default n
+	help
+	  Use LZ4KD as default compressor for ZRAM.
+
 config ZRAM_WRITEBACK
        bool "Write back incompressible or idle page to backing device"
        depends on ZRAM
