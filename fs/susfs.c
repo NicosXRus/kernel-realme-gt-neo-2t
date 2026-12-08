@@ -1157,6 +1157,18 @@ out_copy_to_user:
 	SUSFS_LOGI("CMD_SUSFS_ENABLE_AVC_LOG_SPOOFING -> ret: %d\n", info.err);
 }
 
+/* Compat stubs for SukiSU-Nova sepolicy tracking on SuSFS v2.1.0 */
+int susfs_add_sus_avd_allowed_by_type(u32 s_type, u32 t_type, u32 c_type,
+				      u32 orig_avd_allowed)
+{
+	return 0;
+}
+
+int susfs_add_sus_type(const char *secctx, u32 type_value)
+{
+	return 0;
+}
+
 /* get susfs enabled features */
 static int copy_config_to_buf(const char *config_string, char *buf_ptr, size_t *copied_size, size_t bufsize) {
 	size_t tmp_size = strlen(config_string);
