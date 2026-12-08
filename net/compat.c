@@ -12,6 +12,7 @@
  */
 
 #include <linux/kernel.h>
+#include <linux/vpnhide.h>
 #include <linux/gfp.h>
 #include <linux/fs.h>
 #include <linux/types.h>
@@ -536,6 +537,10 @@ static int __compat_sys_getsockopt(int fd, int level, int optname,
 		else
 			err = sock->ops->getsockopt(sock, level,
 					optname, optval, optlen);
+#ifdef CONFIG_VPNHIDE
+		if (!err)
+			vpnhide_getsockopt_post(sock, level, optname, optval, optlen);
+#endif
 		sockfd_put(sock);
 	}
 	return err;

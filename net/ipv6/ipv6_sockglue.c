@@ -23,6 +23,7 @@
  */
 
 #include <linux/module.h>
+#include <linux/vpnhide.h>
 #include <linux/capability.h>
 #include <linux/errno.h>
 #include <linux/types.h>
@@ -539,6 +540,12 @@ sticky_done:
 		msg.msg_control = (void *)(opt+1);
 		ipc6.opt = opt;
 
+#ifdef CONFIG_VPNHIDE
+		if (vpnhide_pktoptions_hidden(opt + 1, optlen)) {
+			retv = -ENODEV;
+			goto done;
+		}
+#endif
 		retv = ip6_datagram_send_ctl(net, sk, &msg, &fl6, &ipc6);
 		if (retv)
 			goto done;
@@ -590,6 +597,12 @@ done:
 			goto e_inval;
 
 		ifindex = (__force int)ntohl((__force __be32)val);
+#ifdef CONFIG_VPNHIDE
+		if (vpnhide_should_hide_sock_ifindex(ifindex)) {
+			retv = -EADDRNOTAVAIL;
+			break;
+		}
+#endif
 		if (ifindex == 0) {
 			np->ucast_oif = 0;
 			retv = 0;
@@ -617,6 +630,12 @@ done:
 		if (optlen < sizeof(int))
 			goto e_inval;
 
+#ifdef CONFIG_VPNHIDE
+		if (vpnhide_should_hide_sock_ifindex(val)) {
+			retv = -ENODEV;
+			break;
+		}
+#endif
 		if (val) {
 			struct net_device *dev;
 			int midx;

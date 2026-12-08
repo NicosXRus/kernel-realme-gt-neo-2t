@@ -17,6 +17,7 @@
  */
 
 #include <linux/bitops.h>
+#include <linux/vpnhide.h>
 #include <linux/errno.h>
 #include <linux/module.h>
 #include <linux/types.h>
@@ -1678,6 +1679,11 @@ static int rtnl_fill_ifinfo(struct sk_buff *skb,
 	struct nlmsghdr *nlh;
 
 	ASSERT_RTNL();
+#ifdef CONFIG_VPNHIDE
+	if (dev && vpnhide_should_hide_dev(dev))
+		return 0;
+#endif
+
 	nlh = nlmsg_put(skb, pid, seq, type, sizeof(*ifm), flags);
 	if (nlh == NULL)
 		return -EMSGSIZE;
@@ -4457,6 +4463,10 @@ static int rtnl_fill_statsinfo(struct sk_buff *skb, struct net_device *dev,
 
 	ASSERT_RTNL();
 
+#ifdef CONFIG_VPNHIDE
+	if (dev && vpnhide_should_hide_ifindex(dev->ifindex))
+		return (flags & NLM_F_MULTI) ? 0 : -ENODEV;
+#endif
 	nlh = nlmsg_put(skb, pid, seq, type, sizeof(*ifsm), flags);
 	if (!nlh)
 		return -EMSGSIZE;
@@ -4667,6 +4677,13 @@ static int rtnl_stats_get(struct sk_buff *skb, struct nlmsghdr *nlh,
 	u32 filter_mask;
 	int err;
 
+#ifdef CONFIG_VPNHIDE
+	{
+		int _vh_err = vpnhide_point_query_error(nlh);
+		if (_vh_err)
+			return _vh_err;
+	}
+#endif
 	if (nlmsg_len(nlh) < sizeof(*ifsm))
 		return -EINVAL;
 

@@ -141,6 +141,37 @@ fi
 echo "[+] Struct offset OK: task_struct.thread is 3168 bytes."
 echo "::endgroup::"
 
+# Apply SukiSU KPM patch_linux when CONFIG_KPM=y
+if grep -q "^CONFIG_KPM=y$" "$OUT_DIR/.config"; then
+    echo "::group::[3.5/5] Patching Kernel Image for SukiSU KPM"
+    echo "=== [3.5/5] Patching Kernel Image for SukiSU KPM ==="
+    PATCH_LINUX_BIN="${PATCH_LINUX_BIN:-$OUT_DIR/patch_linux}"
+    PATCH_LINUX_URL="${PATCH_LINUX_URL:-https://github.com/SukiSU-Nova/SukiSU_KernelPatch_patch/releases/download/0.14.0/patch_linux}"
+    if [ ! -x "$PATCH_LINUX_BIN" ]; then
+        echo "[*] Downloading patch_linux from $PATCH_LINUX_URL"
+        curl -fsSL --retry 3 "$PATCH_LINUX_URL" -o "$PATCH_LINUX_BIN"
+        chmod +x "$PATCH_LINUX_BIN"
+    fi
+    BOOT_IMG_DIR="$OUT_DIR/arch/arm64/boot"
+    if [ ! -f "$BOOT_IMG_DIR/Image" ]; then
+        echo "::error::Uncompressed Image not found at $BOOT_IMG_DIR/Image"
+        exit 1
+    fi
+    (
+        cd "$BOOT_IMG_DIR"
+        rm -f oImage
+        "$PATCH_LINUX_BIN"
+        if [ ! -f oImage ]; then
+            echo "::error::patch_linux did not produce oImage"
+            exit 1
+        fi
+        mv -f oImage Image
+        gzip -n -f -9 -c Image > Image.gz
+    )
+    echo "[+] Kernel Image patched for KPM and recompressed to Image.gz"
+    echo "::endgroup::"
+fi
+
 # Image size verification and module packaging
 echo "::group::[4/5] Verifying Image.gz size and Collecting Modules"
 echo "=== [4/5] Verifying Image.gz size and Collecting Modules ==="

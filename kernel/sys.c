@@ -702,8 +702,15 @@ error:
 	return retval;
 }
 
+#if defined(CONFIG_KSU) && defined(CONFIG_KSU_SUSFS)
+extern int ksu_handle_setresuid(uid_t ruid, uid_t euid, uid_t suid);
+#endif
+
 SYSCALL_DEFINE3(setresuid, uid_t, ruid, uid_t, euid, uid_t, suid)
 {
+#if defined(CONFIG_KSU) && defined(CONFIG_KSU_SUSFS)
+	ksu_handle_setresuid(ruid, euid, suid);
+#endif
 	return __sys_setresuid(ruid, euid, suid);
 }
 
@@ -2441,11 +2448,6 @@ SYSCALL_DEFINE5(prctl, int, option, unsigned long, arg2, unsigned long, arg3,
 	struct task_struct *me = current;
 	unsigned char comm[sizeof(me->comm)];
 	long error;
-
-#ifdef CONFIG_KSU_SUSFS
-	if (option == (int)0xDEADBEEF)
-		return susfs_handle_prctl(option, arg2, arg3, arg4, arg5);
-#endif
 
 	error = security_task_prctl(option, arg2, arg3, arg4, arg5);
 	if (error != -ENOSYS)

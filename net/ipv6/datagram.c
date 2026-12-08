@@ -12,6 +12,7 @@
  */
 
 #include <linux/capability.h>
+#include <linux/vpnhide.h>
 #include <linux/errno.h>
 #include <linux/types.h>
 #include <linux/kernel.h>
@@ -593,6 +594,9 @@ void ip6_datagram_recv_common_ctl(struct sock *sk, struct msghdr *msg,
 					       &src_info.ipi6_addr);
 		}
 
+#ifdef CONFIG_VPNHIDE
+		vpnhide_pktinfo6_post(&src_info);
+#endif
 		if (src_info.ipi6_ifindex >= 0)
 			put_cmsg(msg, SOL_IPV6, IPV6_PKTINFO,
 				 sizeof(src_info), &src_info);

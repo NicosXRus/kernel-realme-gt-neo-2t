@@ -16,6 +16,7 @@
  */
 
 #include <linux/module.h>
+#include <linux/vpnhide.h>
 #include <linux/types.h>
 #include <linux/kernel.h>
 #include <linux/string.h>
@@ -808,6 +809,10 @@ static int tc_fill_qdisc(struct sk_buff *skb, struct Qdisc *q, u32 clid,
 	__u32 qlen;
 
 	cond_resched();
+#ifdef CONFIG_VPNHIDE
+	if (vpnhide_should_hide_qdisc(qdisc_dev(q)))
+		return 0;
+#endif
 	nlh = nlmsg_put(skb, portid, seq, event, sizeof(*tcm), flags);
 	if (!nlh)
 		goto out_nlmsg_trim;
@@ -1345,6 +1350,10 @@ static int tc_get_qdisc(struct sk_buff *skb, struct nlmsghdr *n,
 	if (err < 0)
 		return err;
 
+#ifdef CONFIG_VPNHIDE
+	if (n->nlmsg_type == RTM_GETQDISC && vpnhide_should_hide_ifindex(tcm->tcm_ifindex))
+		return -ENODEV;
+#endif
 	dev = __dev_get_by_index(net, tcm->tcm_ifindex);
 	if (!dev)
 		return -ENODEV;
@@ -1889,6 +1898,10 @@ static int tc_ctl_tclass(struct sk_buff *skb, struct nlmsghdr *n,
 	if (err < 0)
 		return err;
 
+#ifdef CONFIG_VPNHIDE
+	if (n->nlmsg_type == RTM_GETTCLASS && vpnhide_should_hide_ifindex(tcm->tcm_ifindex))
+		return -ENODEV;
+#endif
 	dev = __dev_get_by_index(net, tcm->tcm_ifindex);
 	if (!dev)
 		return -ENODEV;

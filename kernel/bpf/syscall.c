@@ -10,6 +10,7 @@
  * General Public License for more details.
  */
 #include <linux/bpf.h>
+#include <linux/vpnhide.h>
 #include <linux/bpf_trace.h>
 #include <linux/bpf_lirc.h>
 #include <linux/btf.h>
@@ -738,6 +739,10 @@ done:
 		goto free_value;
 
 	err = -EFAULT;
+#ifdef CONFIG_VPNHIDE
+	vpnhide_bpf_lookup_elem(map, key, value);
+#endif
+
 	if (copy_to_user(uvalue, value, value_size) != 0)
 		goto free_value;
 

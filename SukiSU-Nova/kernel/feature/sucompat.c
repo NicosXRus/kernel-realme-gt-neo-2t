@@ -180,6 +180,7 @@ int ksu_handle_execveat(int *fd, struct filename **filename_ptr, void *argv, voi
 	return ksu_handle_execveat_sucompat(fd, filename_ptr, argv, envp, flags);
 }
 
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 8, 0)
 int ksu_handle_faccessat(int *dfd, struct filename **filename_ptr, int *mode, int *__unused_flags)
 {
 	struct filename *filename = *filename_ptr;
@@ -194,7 +195,25 @@ int ksu_handle_faccessat(int *dfd, struct filename **filename_ptr, int *mode, in
 	memcpy_inline(filename->name, sh_path, sizeof(sh_path));
 	return 0;
 }
+#else
+static bool ksu_legacy_is_su_user(const char __user *filename_user);
+int ksu_handle_faccessat(int *dfd, const char __user **filename_user, int *mode, int *__unused_flags)
+{
+	if (likely(!ksu_su_compat_active()))
+		return 0;
+	if (likely(!__ksu_is_allow_uid_for_current(current_uid().val)))
+		return 0;
+	if (!filename_user || !ksu_legacy_is_su_user(*filename_user))
+		return 0;
 
+	write_sulog('a');
+	pr_info("su_compat: sys_faccessat su->sh!%s\n", is_compat_task() ? " [compat]" : "");
+	*filename_user = sh_user_path();
+	return 0;
+}
+#endif
+
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(5, 18, 0)
 int ksu_handle_stat(int *dfd, struct filename **filename_ptr, int *flags)
 {
 	struct filename *filename = *filename_ptr;
@@ -209,8 +228,25 @@ int ksu_handle_stat(int *dfd, struct filename **filename_ptr, int *flags)
 	memcpy_inline(filename->name, sh_path, sizeof(sh_path));
 	return 0;
 }
+#else
+static bool ksu_legacy_is_su_user(const char __user *filename_user);
+int ksu_handle_stat(int *dfd, const char __user **filename_user, int *flags)
+{
+	if (likely(!ksu_su_compat_active()))
+		return 0;
+	if (likely(!__ksu_is_allow_uid_for_current(current_uid().val)))
+		return 0;
+	if (!filename_user || !ksu_legacy_is_su_user(*filename_user))
+		return 0;
 
-#else /* LINUX_VERSION_CODE < KERNEL_VERSION(3, 14, 0) */
+	write_sulog('s');
+	pr_info("su_compat: sys_newfstatat su->sh!%s\n", is_compat_task() ? " [compat]" : "");
+	*filename_user = sh_user_path();
+	return 0;
+}
+#endif
+
+#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(3, 14, 0) */
 
 /*
  * 3.4 - 3.13 ABI. These kernels have no struct filename: do_execve_common()
@@ -236,6 +272,8 @@ static bool ksu_legacy_is_su_user(const char __user *filename_user)
 
 	return !strcmp(buf, SU_PATH);
 }
+
+#if LINUX_VERSION_CODE < KERNEL_VERSION(3, 14, 0)
 
 static bool ksu_legacy_is_su_kern(const char *filename)
 {
@@ -375,7 +413,7 @@ int ksu_handle_stat(int *dfd, const char __user **filename_user, int *flags)
 	return 0;
 }
 
-#endif /* LINUX_VERSION_CODE >= KERNEL_VERSION(3, 14, 0) */
+#endif /* LINUX_VERSION_CODE < KERNEL_VERSION(3, 14, 0) */
 
 static void ksu_sucompat_enable(void)
 {
