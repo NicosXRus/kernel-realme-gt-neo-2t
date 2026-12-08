@@ -41,7 +41,7 @@ jobs:
         with:
           filters: |
             kernel:
-              - 'KernelSU-Next/**'
+              - 'SukiSU-Nova/**'
               - '.gitmodules'
               - 'arch/**'
               - 'block/**'
