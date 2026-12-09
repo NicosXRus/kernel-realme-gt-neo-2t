@@ -3513,6 +3513,7 @@ static void tcp_process_tlp_ack(struct sock *sk, u32 ack, int flag)
 		/* ACK advances: there was a loss, so reduce cwnd. Reset
 		 * tlp_high_seq in tcp_init_cwnd_reduction()
 		 */
+		tcp_ca_event(sk, CA_EVENT_TLP_RECOVERY);
 		tcp_init_cwnd_reduction(sk);
 		tcp_set_ca_state(sk, TCP_CA_CWR);
 		tcp_end_cwnd_reduction(sk);
@@ -3694,8 +3695,11 @@ static int tcp_ack(struct sock *sk, const struct sk_buff *skb, int flag)
 
 	tcp_rack_update_reo_wnd(sk, &rs);
 
-	if (tp->tlp_high_seq)
+	if (tp->tlp_high_seq) {
+		rs.is_acking_tlp_retrans_seq = tp->tlp_retrans &&
+					       !before(ack, tp->tlp_high_seq);
 		tcp_process_tlp_ack(sk, ack, flag);
+	}
 
 	if (tcp_ack_is_dubious(sk, flag)) {
 		is_dupack = !(flag & (FLAG_SND_UNA_ADVANCED | FLAG_NOT_DUP));
@@ -3732,8 +3736,11 @@ no_queue:
 	 */
 	tcp_ack_probe(sk);
 
-	if (tp->tlp_high_seq)
+	if (tp->tlp_high_seq) {
+		rs.is_acking_tlp_retrans_seq = tp->tlp_retrans &&
+					       !before(ack, tp->tlp_high_seq);
 		tcp_process_tlp_ack(sk, ack, flag);
+	}
 	return 1;
 
 invalid_ack:
