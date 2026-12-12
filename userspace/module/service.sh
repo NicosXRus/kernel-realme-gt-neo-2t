@@ -33,8 +33,8 @@ esac
 
     write_node /proc/perfmgr/boost_ctrl/eas_ctrl/sched_boost 0
 
-    # Kernel & VFS hardening
-    write_node /proc/sys/kernel/unprivileged_bpf_disabled 1
+    # App Freeze opens pinned BPF maps from system_server on this kernel.
+    # Changing unprivileged_bpf_disabled blocks that access.
     write_node /proc/sys/fs/protected_symlinks 1
     write_node /proc/sys/fs/protected_hardlinks 1
     write_node /proc/sys/fs/protected_fifos 2
@@ -79,7 +79,9 @@ esac
     write_node /proc/sys/net/ipv4/tcp_fastopen 3
 
     write_node /proc/net/wlan/dbgLevel "0xff:0x00"
-    chown root:system /proc/config.gz && chmod 0440 /proc/config.gz 2>/dev/null || true
+    if chown root:system /proc/config.gz; then
+        chmod 0440 /proc/config.gz 2>/dev/null || true
+    fi
     setprop persist.vendor.aee.log.status 0
     stop aee_aed 2>/dev/null || true
     stop aee_aed64 2>/dev/null || true
