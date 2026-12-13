@@ -277,7 +277,7 @@ bool susfs_is_sid_equal(const struct cred *cred, u32 sid2)
 	const struct cred_security_struct *tsec = selinux_cred(cred);
 #endif
 
-	if (!tsec)
+	if (!tsec || !sid2)
 		return false;
 
 	return tsec->sid == sid2;
@@ -324,22 +324,22 @@ u32 susfs_get_current_sid(void)
 
 bool susfs_is_current_zygote_domain(void)
 {
-	return unlikely(susfs_current_sid() == susfs_zygote_sid);
+	return unlikely(susfs_zygote_sid && susfs_current_sid() == susfs_zygote_sid);
 }
 
 bool susfs_is_current_zygote_next_domain(void)
 {
-	return unlikely(susfs_current_sid() == susfs_zygote_next_sid);
+	return unlikely(susfs_zygote_next_sid && susfs_current_sid() == susfs_zygote_next_sid);
 }
 
 bool susfs_is_current_ksu_domain(void)
 {
-	return unlikely(susfs_current_sid() == susfs_ksu_sid);
+	return unlikely(susfs_ksu_sid && susfs_current_sid() == susfs_ksu_sid);
 }
 
 bool susfs_is_current_init_domain(void)
 {
-	return unlikely(susfs_current_sid() == susfs_init_sid);
+	return unlikely(susfs_init_sid && susfs_current_sid() == susfs_init_sid);
 }
 
 void susfs_set_batch_sid(void)
