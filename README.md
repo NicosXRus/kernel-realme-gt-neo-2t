@@ -2,7 +2,7 @@
 
 [![Kernel Version](https://img.shields.io/badge/Linux-4.19.191-blue.svg)](https://kernel.org/)
 [![Device](https://img.shields.io/badge/Device-Realme%20GT%20Neo%202T%20(RMX3357)-brightgreen.svg)](https://github.com/realme-kernel-opensource/realme_X7max_GTneo_GTneo2T-AndroidT-kernel-source)
-[![SukiSU-Nova](https://img.shields.io/badge/SukiSU--Nova-KPM-success.svg)](https://github.com/SukiSU-Ultra/SukiSU-Ultra)
+[![SukiSU-Nova](https://img.shields.io/badge/SukiSU--Nova-builtin--new-success.svg)](https://github.com/SukiSU-Ultra/SukiSU-Ultra)
 [![SuSFS](https://img.shields.io/badge/SuSFS-v2.1.0-blueviolet.svg)](https://gitlab.com/simonpunk/susfs4ksu)
 [![NoMount](https://img.shields.io/badge/NoMount-v2.3.1-informational.svg)]()
 
@@ -19,7 +19,7 @@ Custom Linux 4.19.191 kernel for **Realme GT Neo 2T** (`RMX3357` / `RE5469`) on 
 
 - [Release artifacts](#release-artifacts)
 - [Quick start and rollback](#quick-start-and-rollback)
-- [Root and hiding (SukiSU-Nova, KPM, SuSFS v2.1.0, NoMount, VPNHide)](#root-and-hiding-sukisu-nova-kpm-susfs-v210-nomount-vpnhide)
+- [Root and hiding (SukiSU-Nova, SuSFS v2.1.0, NoMount, VPNHide)](#root-and-hiding-sukisu-nova-susfs-v210-nomount-vpnhide)
 - [Power profiles, scheduler, and thermals](#power-profiles-scheduler-and-thermals)
 - [Networking, containers, storage, and peripherals](#networking-containers-storage-and-peripherals)
 - [System requirements](#system-requirements)
@@ -33,7 +33,7 @@ Custom Linux 4.19.191 kernel for **Realme GT Neo 2T** (`RMX3357` / `RE5469`) on 
 | `boot-rmx3357-neocore.img` | 32 MiB fastboot boot image for stock ColorOS / realme UI (`kernelsu.force_feature=kernel_umount:1`). |
 | `boot-rmx3357-stock-500.img` | Stock `RMX3357_13.1.0.500(CN01)` rollback boot image. |
 | `rmx3357-neocore-companion.zip` | Companion module (`service.sh`, `power_sync.sh`, `system.prop`, `/system/bin/neocore-modprobe`). |
-| `Image.gz` | Standalone compressed ARM64 kernel image (patched with SukiSU KPM `patch_linux`) for AnyKernel3 or manual repacking. |
+| `Image.gz` | Standalone compressed ARM64 kernel image for AnyKernel3 or manual repacking. |
 
 ### Quick start and rollback
 
@@ -62,10 +62,10 @@ Custom Linux 4.19.191 kernel for **Realme GT Neo 2T** (`RMX3357` / `RE5469`) on 
    fastboot reboot
    ```
 
-### Root and hiding (SukiSU-Nova, KPM, SuSFS v2.1.0, NoMount, VPNHide)
+### Root and hiding (SukiSU-Nova, SuSFS v2.1.0, NoMount, VPNHide)
 
-- **SukiSU-Nova (builtin-new) & KPM**: Integrated in-tree (`CONFIG_KSU=y`, `CONFIG_KSU_LSM_SECURITY_HOOKS=y`) with **Kernel Patch Module** (`CONFIG_KPM=y`) support; `build_kernel.sh` automatically patches `Image` via `patch_linux` before repacking `Image.gz`.
-- **SuSFS v2.1.0**: Full inline-hook integration (`CONFIG_KSU_SUSFS=y`, `CONFIG_KSU_SUSFS_INLINE_HOOK=y`) including `SUS_PATH`, `SUS_MOUNT`, `SUS_KSTAT`, `SPOOF_UNAME`, `HIDE_KSU_SUSFS_SYMBOLS`, `SPOOF_CMDLINE_OR_BOOTCONFIG`, `OPEN_REDIRECT`, and `SUS_MAP`. Uses `ANDROID_KABI_RESERVE(7..8)` in `task_struct` to preserve MediaTek KABI offsets.
+- **SukiSU-Nova (builtin-new)**: Integrated in-tree (`CONFIG_KSU=y`, `CONFIG_KSU_LSM_SECURITY_HOOKS=y`). `CONFIG_KPM` is disabled because `patch_linux` hangs early boot on MT6893 4.19.
+- **SuSFS v2.1.0**: Full inline-hook integration (`CONFIG_KSU_SUSFS=y`, `CONFIG_KSU_SUSFS_INLINE_HOOK=y`) including `SUS_PATH`, `SUS_MOUNT`, `SUS_KSTAT`, `SPOOF_UNAME` (guarded by `static_branch_unlikely`), `HIDE_KSU_SUSFS_SYMBOLS`, `SPOOF_CMDLINE_OR_BOOTCONFIG`, `OPEN_REDIRECT`, and `SUS_MAP`. Uses `ANDROID_KABI_RESERVE(7..8)` in `task_struct` to preserve MediaTek KABI offsets and non-zero SID guards before SELinux policy load.
 - **NoMount v2.3.1** (`CONFIG_NOMOUNT=y`): Kernel-level VFS path redirection and systemless overlay subsystem in `fs/nomount/`.
 - **VPNHide Next** (`CONFIG_VPNHIDE=y`): Kernel-level VPN interface and socket cloaking in `security/vpnhide/`.
 - **SELinux & Companion**: `CONFIG_SECURITY_SELINUX_BOOTPARAM=y` is enabled, and the companion module preserves App Freeze BPF access on boot while applying userspace optimizations.
@@ -108,7 +108,7 @@ In userspace, `power_sync.sh` binds ColorOS power tiles to `sched_power_profile`
 
 #### Containers (Droidspaces / Docker / LXC) & Storage
 
-- **Container Support**: Enables `SYSVIPC` (`sysvsem`/`sysvshm` placed below `task_struct.thread` to preserve KABI offset `3168`), `CFS_BANDWIDTH`, `CGROUP_PIDS`, `CGROUP_NET_PRIO`, `TMPFS_POSIX_ACL`, `CGROUP_DEVICE`, `CGROUP_FREEZER`, `DEVTMPFS`, `PID_NS`, `NET_NS`, `IPC_NS`, `UTS_NS`, `USER_NS`, `VETH`, `BRIDGE`, `BRIDGE_NETFILTER`, `MACVLAN`, and `NETFILTER_XT_MATCH_ADDRTYPE`.
+- **Container Support**: Enables `SYSVIPC` (`sysvsem`/`sysvshm` placed below `task_struct.thread` to preserve KABI offset `3168`), `CFS_BANDWIDTH`, `CGROUP_PIDS`, `CGROUP_NET_PRIO`, `TMPFS_POSIX_ACL`, `CGROUP_DEVICE`, `CGROUP_FREEZER`, `DEVTMPFS`, `PID_NS`, `NET_NS`, `IPC_NS`, `UTS_NS`, `USER_NS`, `VETH`, `BRIDGE`, `BRIDGE_NETFILTER`, `MACVLAN`, and `NETFILTER_XT_MATCH_ADDRTYPE`. `CONFIG_SYSVIPC` and `CONFIG_IP6_NF_NAT` are masked in `/proc/config.gz` (`kernel/Makefile`) to satisfy Android 13 VINTF (`compatibility_matrix.7.xml`) while staying active in the kernel.
 - **Storage & zRAM**: UFS 3.1 runs with `noop` I/O scheduler (`CONFIG_DEFAULT_NOOP=y`) and `BLK_WBT` (`BLK_WBT_MQ=y`). zRAM uses **LZ4KD** (`CONFIG_CRYPTO_LZ4KD=y`, `CONFIG_ZRAM_DEF_COMP_LZ4KD=y`) by default alongside `LZ4`. VM defaults set `vm_swappiness=100` and `watermark_scale_factor=150`; `CONFIG_ZRAM_WRITEBACK` is disabled.
 
 #### Audio, USB peripherals, and loadable `.ko` modules
@@ -117,7 +117,7 @@ UAC1/UAC2 USB audio (`CONFIG_SND_USB_AUDIO=y`), UAC2 gadget (`CONFIG_USB_CONFIGF
 
 #### KABI invariants, eBPF, and diagnostics
 
-`build_kernel.sh` enforces `pahole` layout invariants (`net_device.dev_addr == 752`, `task_struct.thread == 3168`). `CONFIG_UPROBES=y` is kept active via `CONFIG_UPROBE_EVENTS=y` (required for the `3168` offset), alongside `CONFIG_BPF_SYSCALL=y`, `CONFIG_BPF_JIT=y`, `CONFIG_KALLSYMS_ALL=y`, `CONFIG_PSTORE_RAM=y` (Ramoops), and `CONFIG_USB_SERIAL_CONSOLE=y`, while production debug overhead (`KPROBES`, `DYNAMIC_DEBUG`, `PRINTK_TIME`, `PM_DEBUG`, `MTK_SCHED_TRACERS`, `MTK_DEBUG_TRACER`) is trimmed.
+`build_kernel.sh` enforces `pahole` layout invariants (`net_device.dev_addr == 752`, `task_struct.thread == 3168`). `CONFIG_UPROBES=y` is kept active via `CONFIG_UPROBE_EVENTS=y` (required for the `3168` offset), and `CONFIG_DYNAMIC_DEBUG=y` is kept enabled for prebuilt vendor `.ko` modules (`__dynamic_pr_debug`), alongside `CONFIG_BPF_SYSCALL=y`, `CONFIG_BPF_JIT=y`, `CONFIG_KALLSYMS_ALL=y`, `CONFIG_PSTORE_RAM=y` (Ramoops), and `CONFIG_USB_SERIAL_CONSOLE=y`, while production debug overhead (`KPROBES`, `PRINTK_TIME`, `PM_DEBUG`, `MTK_SCHED_TRACERS`, `MTK_DEBUG_TRACER`) is trimmed.
 
 ### System requirements
 
@@ -166,7 +166,7 @@ export CLANG_PATH=/path/to/clang-r416183b/bin
 
 - [Файлы релиза](#файлы-релиза)
 - [Быстрая установка и возврат на сток](#быстрая-установка-и-возврат-на-сток)
-- [Root и сокрытие (SukiSU-Nova, KPM, SuSFS v2.1.0, NoMount, VPNHide)](#root-и-сокрытие-sukisu-nova-kpm-susfs-v210-nomount-vpnhide)
+- [Root и сокрытие (SukiSU-Nova, SuSFS v2.1.0, NoMount, VPNHide)](#root-и-сокрытие-sukisu-nova-susfs-v210-nomount-vpnhide)
 - [Профили питания, планировщик и термоконтроль](#профили-питания-планировщик-и-термоконтроль)
 - [Сеть, контейнеры, накопитель и периферия](#сеть-контейнеры-накопитель-и-периферия)
 - [Системные требования](#системные-требования)
@@ -180,7 +180,7 @@ export CLANG_PATH=/path/to/clang-r416183b/bin
 | `boot-rmx3357-neocore.img` | Образ `boot` (32 МБ) для стоковой ColorOS / realme UI (`kernelsu.force_feature=kernel_umount:1`). |
 | `boot-rmx3357-stock-500.img` | Стоковый образ `RMX3357_13.1.0.500(CN01)` для отката. |
 | `rmx3357-neocore-companion.zip` | Модуль-компаньон (`service.sh`, `power_sync.sh`, `system.prop`, `/system/bin/neocore-modprobe`). |
-| `Image.gz` | Сжатый образ ядра ARM64 (пропатченный SukiSU KPM `patch_linux`) для AnyKernel3 или ручной перепаковки. |
+| `Image.gz` | Сжатый образ ядра ARM64 для AnyKernel3 или ручной перепаковки. |
 
 ### Быстрая установка и возврат на сток
 
@@ -209,10 +209,10 @@ export CLANG_PATH=/path/to/clang-r416183b/bin
    fastboot reboot
    ```
 
-### Root и сокрытие (SukiSU-Nova, KPM, SuSFS v2.1.0, NoMount, VPNHide)
+### Root и сокрытие (SukiSU-Nova, SuSFS v2.1.0, NoMount, VPNHide)
 
-- **SukiSU-Nova (builtin-new) и KPM**: Встроен в дерево ядра (`CONFIG_KSU=y`, `CONFIG_KSU_LSM_SECURITY_HOOKS=y`) с поддержкой **Kernel Patch Module** (`CONFIG_KPM=y`); `build_kernel.sh` автоматически применяет `patch_linux` к `Image` перед упаковкой `Image.gz`.
-- **SuSFS v2.1.0**: Полная интеграция через inline-хуки (`CONFIG_KSU_SUSFS=y`, `CONFIG_KSU_SUSFS_INLINE_HOOK=y`): `SUS_PATH`, `SUS_MOUNT`, `SUS_KSTAT`, `SPOOF_UNAME`, `HIDE_KSU_SUSFS_SYMBOLS`, `SPOOF_CMDLINE_OR_BOOTCONFIG`, `OPEN_REDIRECT`, `SUS_MAP`. Использует `ANDROID_KABI_RESERVE(7..8)` в `task_struct` для сохранения смещений MediaTek KABI.
+- **SukiSU-Nova (builtin-new)**: Встроен в дерево ядра (`CONFIG_KSU=y`, `CONFIG_KSU_LSM_SECURITY_HOOKS=y`). `CONFIG_KPM` отключён, так как бинарный патчер `patch_linux` вешает ранний старт на MT6893 4.19.
+- **SuSFS v2.1.0**: Полная интеграция через inline-хуки (`CONFIG_KSU_SUSFS=y`, `CONFIG_KSU_SUSFS_INLINE_HOOK=y`): `SUS_PATH`, `SUS_MOUNT`, `SUS_KSTAT`, `SPOOF_UNAME` (с проверкой `static_branch_unlikely`), `HIDE_KSU_SUSFS_SYMBOLS`, `SPOOF_CMDLINE_OR_BOOTCONFIG`, `OPEN_REDIRECT`, `SUS_MAP`. Использует `ANDROID_KABI_RESERVE(7..8)` в `task_struct` для сохранения смещений MediaTek KABI и защиту от нулевых SID до загрузки SELinux-политики.
 - **NoMount v2.3.1** (`CONFIG_NOMOUNT=y`): Подсистема перенаправления VFS-путей и бессистемного монтирования на уровне ядра (`fs/nomount/`).
 - **VPNHide Next** (`CONFIG_VPNHIDE=y`): Сокрытие VPN-интерфейсов и сокетов на уровне ядра (`security/vpnhide/`).
 - **SELinux и компаньон**: Включён `CONFIG_SECURITY_SELINUX_BOOTPARAM=y`, а модуль-компаньон сохраняет доступ App Freeze к BPF при загрузке и применяет userspace-оптимизации.
@@ -255,7 +255,7 @@ su -c sysctl -w kernel.sched_power_profile=2
 
 #### Контейнеры (Droidspaces / Docker / LXC) и накопитель
 
-- **Контейнеризация**: Включены `SYSVIPC` (`sysvsem`/`sysvshm` вынесены ниже `task_struct.thread` для сохранения смещения KABI `3168`), `CFS_BANDWIDTH`, `CGROUP_PIDS`, `CGROUP_NET_PRIO`, `TMPFS_POSIX_ACL`, `CGROUP_DEVICE`, `CGROUP_FREEZER`, `DEVTMPFS`, пространства имён (`PID_NS`, `NET_NS`, `IPC_NS`, `UTS_NS`, `USER_NS`), `VETH`, `BRIDGE`, `BRIDGE_NETFILTER`, `MACVLAN`, `NETFILTER_XT_MATCH_ADDRTYPE`.
+- **Контейнеризация**: Включены `SYSVIPC` (`sysvsem`/`sysvshm` вынесены ниже `task_struct.thread` для сохранения смещения KABI `3168`), `CFS_BANDWIDTH`, `CGROUP_PIDS`, `CGROUP_NET_PRIO`, `TMPFS_POSIX_ACL`, `CGROUP_DEVICE`, `CGROUP_FREEZER`, `DEVTMPFS`, пространства имён (`PID_NS`, `NET_NS`, `IPC_NS`, `UTS_NS`, `USER_NS`), `VETH`, `BRIDGE`, `BRIDGE_NETFILTER`, `MACVLAN`, `NETFILTER_XT_MATCH_ADDRTYPE`. `CONFIG_SYSVIPC` и `CONFIG_IP6_NF_NAT` маскируются в `/proc/config.gz` (`kernel/Makefile`) для прохождения Android 13 VINTF (`compatibility_matrix.7.xml`), оставаясь активными в ядре.
 - **Накопитель и zRAM**: UFS 3.1 работает с планировщиком `noop` (`CONFIG_DEFAULT_NOOP=y`) и `BLK_WBT` (`BLK_WBT_MQ=y`). Для zRAM по умолчанию используется **LZ4KD** (`CONFIG_CRYPTO_LZ4KD=y`, `CONFIG_ZRAM_DEF_COMP_LZ4KD=y`) наряду с `LZ4`. Настройки VM: `vm_swappiness=100`, `watermark_scale_factor=150`; `CONFIG_ZRAM_WRITEBACK` отключён.
 
 #### Аудио, USB-периферия и загружаемые модули `.ko`
@@ -264,7 +264,7 @@ su -c sysctl -w kernel.sched_power_profile=2
 
 #### Инварианты KABI, eBPF и диагностика
 
-`build_kernel.sh` проверяет смещения структур через `pahole` (`net_device.dev_addr == 752`, `task_struct.thread == 3168`). `CONFIG_UPROBES=y` удерживается активным через `CONFIG_UPROBE_EVENTS=y` (необходимо для смещения `3168`), вместе с `CONFIG_BPF_SYSCALL=y`, `CONFIG_BPF_JIT=y`, `CONFIG_KALLSYMS_ALL=y`, `CONFIG_PSTORE_RAM=y` (Ramoops) и `CONFIG_USB_SERIAL_CONSOLE=y`, при этом лишние отладочные опции (`KPROBES`, `DYNAMIC_DEBUG`, `PRINTK_TIME`, `PM_DEBUG`, `MTK_SCHED_TRACERS`, `MTK_DEBUG_TRACER`) отключены.
+`build_kernel.sh` проверяет смещения структур через `pahole` (`net_device.dev_addr == 752`, `task_struct.thread == 3168`). `CONFIG_UPROBES=y` удерживается активным через `CONFIG_UPROBE_EVENTS=y` (необходимо для смещения `3168`), а `CONFIG_DYNAMIC_DEBUG=y` оставлен включённым для предсобранных вендорных `.ko`-модулей (`__dynamic_pr_debug`), вместе с `CONFIG_BPF_SYSCALL=y`, `CONFIG_BPF_JIT=y`, `CONFIG_KALLSYMS_ALL=y`, `CONFIG_PSTORE_RAM=y` (Ramoops) и `CONFIG_USB_SERIAL_CONSOLE=y`, при этом лишние отладочные опции (`KPROBES`, `PRINTK_TIME`, `PM_DEBUG`, `MTK_SCHED_TRACERS`, `MTK_DEBUG_TRACER`) отключены.
 
 ### Системные требования
 
